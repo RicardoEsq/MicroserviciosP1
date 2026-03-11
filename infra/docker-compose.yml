@@ -1,0 +1,28 @@
+services:
+  # Base de datos para Productos, Órdenes y Pagos
+  mongodb:
+    image: mongo:latest
+    platform: linux/amd64    # <--- Agregamos esta línea
+    container_name: mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+  # Emulador de AWS para CloudWatch
+  localstack:
+    image: localstack/localstack
+    container_name: localstack-main
+    ports:
+      - "127.0.0.1:4566:4566"            # Puerto principal de LocalStack
+      - "127.0.0.1:4510-4559:4510-4559"  # Rango de puertos para servicios externos
+    environment:
+      - SERVICES=cloudwatch,logs
+      - AWS_DEFAULT_REGION=us-east-1
+      - DOCKER_HOST=unix:///var/run/docker.sock
+    volumes:
+      - "./localstack-volume:/var/lib/localstack"
+      - "/var/run/docker.sock:/var/run/docker.sock"
+
+volumes:
+  mongo-data:

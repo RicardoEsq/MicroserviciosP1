@@ -1,0 +1,92 @@
+services:
+  # Base de datos
+  mongodb:
+    image: mongo:latest
+    container_name: mongodb
+    ports:
+      - "27017:27017"
+    networks:
+      - micro-network
+
+  # Emulador de AWS CloudWatch
+  localstack:
+    image: localstack/localstack
+    container_name: localstack
+    ports:
+      - "4567:4566"
+    environment:
+      - SERVICES=cloudwatch,logs
+      - AWS_DEFAULT_REGION=us-east-1
+    networks:
+      - micro-network
+
+  # Servidor Eureka (Descubrimiento)
+  eurekaserver:
+    build: ./eurekaserver
+    container_name: eurekaserver
+    ports:
+      - "8761:8761"
+    networks:
+      - micro-network
+
+  # API Gateway
+  apigateway:
+    build: ./apigateway
+    container_name: apigateway
+    ports:
+      - "8080:8080"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eurekaserver:8761/eureka/
+    depends_on:
+      - eurekaserver
+    networks:
+      - micro-network
+
+  # Microservicio de Productos
+  productos-service:
+    build: ./productos-service
+    container_name: productos-service
+    environment:
+      - SPRING_DATA_MONGODB_URI=mongodb://mongodb:27017/inventario_db
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eurekaserver:8761/eureka/
+      - AWS_CLOUDWATCH_ENDPOINT=http://localstack:4566
+    depends_on:
+      - mongodb
+      - localstack
+      - eurekaserver
+    networks:
+      - micro-network
+
+  # Microservicio de Ordenes
+  ordenes-service:
+    build: ./ordenes-service
+    container_name: ordenes-service
+    environment:
+      - SPRING_DATA_MONGODB_URI=mongodb://mongodb:27017/ventas_db
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eurekaserver:8761/eureka/
+      - AWS_CLOUDWATCH_ENDPOINT=http://localstack:4566
+    depends_on:
+      - mongodb
+      - localstack
+      - eurekaserver
+    networks:
+      - micro-network
+
+  # Microservicio de Pagos
+  pagos-service:
+    build: ./pagos-service
+    container_name: pagos-service
+    environment:
+      - SPRING_DATA_MONGODB_URI=mongodb://mongodb:27017/pagos_db
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eurekaserver:8761/eureka/
+      - AWS_CLOUDWATCH_ENDPOINT=http://localstack:4566
+    depends_on:
+      - mongodb
+      - localstack
+      - eurekaserver
+    networks:
+      - micro-network
+
+networks:
+  micro-network:
+    driver: bridge

@@ -1,0 +1,21 @@
+# Maven
+**/target/
+**/mvnw
+**/mvnw.cmd
+**/.mvn/wrapper/maven-wrapper.jar
+
+# IDEs
+.vscode/
+.idea/
+*.iml
+.settings/
+.project
+.classpath
+
+# Docker & OS
+.DS_Store
+Thumbs.db
+infra/localstack-volume/
+
+# Logs
+*.log
